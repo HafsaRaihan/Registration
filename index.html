@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Internship Registration Portal</title>
+    <!-- Load Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load jQuery for easy AJAX requests -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        /* Custom styles for professional aesthetics and print formatting */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1f2937, #111827); /* Dark, professional gradient background */
+        }
+        /* Style for the main container */
+        .portal-container {
+            box-shadow: 0 40px 60px -15px rgba(0, 0, 0, 0.5); /* Strong shadow for depth */
+            min-height: 70vh;
+        }
+        
+        /* Custom receipt styling to mimic a ticket/confirmation */
+        #submission-receipt {
+            background-color: #f0fdfa; /* Light teal background */
+            border-left: 8px solid #0d9488; /* Strong teal accent */
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s ease-in-out;
+        }
+
+        /* Dotted separator for aesthetic detail */
+        .detail-row {
+            border-bottom: 1px dotted #a3a3a3;
+        }
+
+        /* Loading Spinner */
+        .loader {
+            border: 4px solid #374151;
+            border-radius: 50%;
+            border-top: 4px solid #0d9488;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Print Styles: Hides non-essential elements for a clean printout */
+        @media print {
+            body { background-color: white !important; background-image: none !important; }
+            #application-form, #print-controls, #loading-spinner, #access-screen {
+                display: none !important;
+            }
+            .portal-container { box-shadow: none; max-width: none; margin: 0; padding: 0; }
+            #submission-receipt { box-shadow: none; border-left: none; margin: 0; padding: 1rem; }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex justify-center items-center">
+
+    <div class="w-full max-w-4xl bg-white rounded-2xl portal-container p-6 md:p-12 transition-all duration-700 ease-in-out">
+        
+        <!-- HEADER SECTION -->
+        <header class="text-center mb-10 pb-6 border-b border-gray-100">
+            <div class="flex items-center justify-center text-teal-600 mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-briefcase">
+                    <rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                </svg>
+                <span class="ml-3 text-4xl font-extrabold text-gray-800">
+                    Summer Internship Registration
+                </span>
+            </div>
+            <p class="text-gray-500 mt-2 text-lg">
+                Your future starts here. Access your personalized portal.
+            </p>
+        </header>
+
+        <!-- ------------------------------------------------------------ -->
+        <!-- 1. ACCESS / LOGIN SCREEN (Initial View) -->
+        <!-- ------------------------------------------------------------ -->
+        <div id="access-screen" class="text-center py-16 px-4">
+            <h2 class="text-3xl font-bold text-gray-800 mb-4">Welcome Back, Applicant.</h2>
+            <p class="text-gray-500 mb-8 max-w-lg mx-auto">
+                Click below to securely access your personal registration status, view your submission, or update your details.
+            </p>
+
+            <button id="access-portal-button"
+                    class="px-10 py-4 rounded-full shadow-2xl text-xl font-extrabold text-white bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-700 hover:to-teal-600 focus:outline-none focus:ring-4 focus:ring-offset-2 focus:ring-indigo-500 transition duration-300 ease-in-out transform hover:scale-[1.05] active:scale-[0.98]">
+                Access Internship Portal
+            </button>
+            <p class="text-sm text-gray-400 mt-6 break-all">
+                <span class="font-semibold">Session ID (for reference):</span> <span id="current-user-id-access">Loading...</span>
+            </p>
+        </div>
+        
+        <!-- ------------------------------------------------------------ -->
+        <!-- 2. LOADING SPINNER -->
+        <!-- ------------------------------------------------------------ -->
+        <div id="loading-spinner" class="flex justify-center items-center h-48 hidden">
+            <div class="loader"></div>
+            <p class="ml-4 text-lg text-gray-500">Retrieving application data...</p>
+        </div>
+        
+        <!-- ------------------------------------------------------------ -->
+        <!-- 3. APPLICATION FORM SECTION -->
+        <!-- ------------------------------------------------------------ -->
+        <form id="application-form" class="space-y-8 hidden transition-opacity duration-500">
+             <!-- User ID Display -->
+            <div class="p-3 bg-teal-50 border border-teal-200 rounded-lg text-sm text-teal-800 break-all">
+                <span class="font-semibold">Your Session ID (used by backend):</span> <span id="current-user-id"></span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Full Name -->
+                <div>
+                    <label for="fullName" class="block text-sm font-bold text-gray-700 mb-2">Full Name</label>
+                    <input type="text" id="fullName" name="fullName" required
+                           class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-inner focus:ring-teal-500 focus:border-teal-500 transition duration-300 hover:border-gray-400">
+                </div>
+                <!-- Email Address -->
+                <div>
+                    <label for="email" class="block text-sm font-bold text-gray-700 mb-2">Email Address</label>
+                    <input type="email" id="email" name="email" required
+                           class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-inner focus:ring-teal-500 focus:border-teal-500 transition duration-300 hover:border-gray-400">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Phone Number -->
+                <div>
+                    <label for="phone" class="block text-sm font-bold text-gray-700 mb-2">Contact Number</label>
+                    <input type="tel" id="phone" name="phone" placeholder="(123) 456-7890" required
+                           class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-inner focus:ring-teal-500 focus:border-teal-500 transition duration-300 hover:border-gray-400">
+                </div>
+                <!-- Internship Track Selection -->
+                <div>
+                    <label for="program" class="block text-sm font-bold text-gray-700 mb-2">Select Internship Track</label>
+                    <select id="program" name="program" required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-inner focus:ring-teal-500 focus:border-teal-500 bg-white transition duration-300 hover:border-gray-400 appearance-none">
+                        <option value="" disabled selected>Choose an Internship Track</option>
+                        <option value="Software Development (Frontend)">Software Development (Frontend)</option>
+                        <option value="Data Analysis and ML">Data Analysis and ML</option>
+                        <option value="Cloud Engineering (DevOps)">Cloud Engineering (DevOps)</option>
+                        <option value="Product Design (UX/UI)">Product Design (UX/UI)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Validation Message Area -->
+            <div id="validation-message" class="text-red-700 font-semibold hidden rounded-xl p-4 bg-red-100 border border-red-300 transition duration-300"></div>
+
+            <!-- Terms and Conditions Checkbox -->
+            <div class="flex items-start pt-2">
+                <div class="flex items-center h-5">
+                    <input id="terms" name="terms" type="checkbox" required
+                           class="focus:ring-teal-500 h-5 w-5 text-teal-600 border-gray-300 rounded transition duration-200">
+                </div>
+                <div class="ml-3 text-base">
+                    <label for="terms" class="font-medium text-gray-700">
+                        I confirm I have read and agree to the <a href="#" class="text-teal-600 hover:text-teal-800 font-extrabold transition duration-150">Internship Terms</a>.
+                    </label>
+                </div>
+            </div>
+
+            <!-- Submission Button -->
+            <div>
+                <button type="submit"
+                        class="w-full flex justify-center py-4 px-4 border border-transparent rounded-xl shadow-2xl text-xl font-bold text-white bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 focus:outline-none focus:ring-4 focus:ring-offset-2 focus:ring-teal-500 transition duration-300 ease-in-out transform hover:scale-[1.02] active:scale-[0.98]">
+                    Submit Internship Application
+                </button>
+            </div>
+        </form>
+
+        <!-- ------------------------------------------------------------ -->
+        <!-- 4. SUBMISSION RECEIPT/DISPLAY SECTION -->
+        <!-- ------------------------------------------------------------ -->
+        <div id="submission-receipt" class="hidden mt-10 p-8 rounded-xl border-2 border-teal-300 transition-opacity duration-500">
+            <h2 class="text-3xl font-extrabold text-teal-700 mb-2 text-center">
+                Registration Confirmed!
+            </h2>
+            <p class="text-gray-600 mb-8 text-center border-b pb-4 border-teal-200">
+                Your application has been successfully processed and saved.
+            </p>
+
+            <div id="receipt-details" class="space-y-4">
+                <!-- Details will be injected here by jQuery -->
+            </div>
+            
+             <!-- User ID Display in Receipt -->
+            <div class="mt-6 p-3 bg-teal-100 border border-teal-300 rounded-lg text-sm text-teal-800 break-all text-center">
+                <span class="font-bold">Confirmation Reference ID:</span> <span id="receipt-user-id"></span>
+            </div>
+
+            <!-- Print Controls -->
+            <div id="print-controls" class="mt-10 flex justify-center space-x-4">
+                <button id="print-button"
+                        class="px-8 py-3 rounded-full shadow-lg text-base font-bold text-white bg-teal-600 hover:bg-teal-700 focus:outline-none focus:ring-4 focus:ring-offset-2 focus:ring-teal-500 transition duration-200">
+                    Print Confirmation
+                </button>
+                <button id="back-button"
+                        class="px-8 py-3 rounded-full shadow-md text-base font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-offset-2 focus:ring-teal-500 transition duration-200">
+                    Edit/Update Registration
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            // --- PHP BACKEND CONFIGURATION ---
+            // We use a relative path, which works with the PHP built-in server.
+            const API_ENDPOINT = 'api.php';
+            let userId = null;
+
+            // Helper function to generate a simple UUID for session simulation
+            function generateUUID() {
+                return 'xxxx-xxxx-4xxx-yxxx-xxxx'.replace(/[xy]/g, function(c) {
+                    const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+                    return v.toString(16);
+                });
+            }
+
+            // --- SESSION/AUTH SIMULATION ---
+            function initApp() {
+                // Check if a userId exists in localStorage (simulating a persistent session)
+                userId = localStorage.getItem('appUserId');
+                if (!userId) {
+                    // If not, generate a new one and save it
+                    userId = generateUUID();
+                    localStorage.setItem('appUserId', userId);
+                }
+                
+                // Set the user ID display on the access screen
+                $('#current-user-id-access').text(userId);
+
+                // Show the initial access screen
+                showAccessScreen();
+            }
+
+            // --- UI VISIBILITY CONTROLS ---
+            function showLoading() {
+                $('#access-screen, #application-form, #submission-receipt').addClass('hidden');
+                $('#loading-spinner').removeClass('hidden');
+            }
+            
+            function showAccessScreen() {
+                $('#loading-spinner, #application-form, #submission-receipt').addClass('hidden');
+                $('#current-user-id-access').text(userId);
+                $('#access-screen').fadeIn(600);
+            }
+
+            function showForm(data = null) {
+                $('#loading-spinner, #access-screen, #submission-receipt').addClass('hidden');
+                $('#current-user-id').text(userId);
+                $('#application-form').fadeIn(600);
+                
+                // Pre-fill form if data is provided (e.g., for editing)
+                if (data) {
+                    $('#fullName').val(data.fullName || '');
+                    $('#email').val(data.email || '');
+                    $('#phone').val(data.phone || '');
+                    $('#program').val(data.program || '');
+                    $('#terms').prop('checked', data.terms || false);
+                } else {
+                     // Clear form if no data found
+                     $('#application-form')[0].reset();
+                }
+            }
+
+            function showReceipt(formData) {
+                $('#loading-spinner, #access-screen, #application-form').addClass('hidden');
+                
+                // Format receipt HTML
+                const receiptHtml = `
+                    <div class="flex flex-col sm:flex-row justify-between items-center py-4 detail-row">
+                        <span class="text-gray-500 font-medium w-full sm:w-1/3 text-lg">Applicant Name:</span>
+                        <span class="text-gray-900 font-extrabold w-full sm:w-2/3 text-right text-xl">${formData.fullName}</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row justify-between items-center py-4 detail-row">
+                        <span class="text-gray-500 font-medium w-full sm:w-1/3 text-lg">Email Address:</span>
+                        <span class="text-gray-800 font-semibold w-full sm:w-2/3 text-right text-lg">${formData.email}</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row justify-between items-center py-4 detail-row">
+                        <span class="text-gray-500 font-medium w-full sm:w-1/3 text-lg">Contact Number:</span>
+                        <span class="text-gray-800 font-semibold w-full sm:w-2/3 text-right text-lg">${formData.phone}</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row justify-between items-center py-4 detail-row">
+                        <span class="text-gray-500 font-medium w-full sm:w-1/3 text-lg">Internship Track:</span>
+                        <span class="text-teal-600 font-extrabold w-full sm:w-2/3 text-right text-xl">${formData.program}</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row justify-between items-center py-4">
+                        <span class="text-gray-500 font-medium w-full sm:w-1/3 text-lg">Submission Time:</span>
+                        <span class="text-gray-800 font-semibold w-full sm:w-2/3 text-right text-lg">${formData.submissionDate}</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row justify-between items-center py-4">
+                        <span class="text-gray-500 font-medium w-full sm:w-1/3 text-lg">Status:</span>
+                        <span class="text-green-600 font-bold w-full sm:w-2/3 text-right text-lg">Registered (Data Saved)</span>
+                    </div>
+                `;
+
+                $('#receipt-details').html(receiptHtml);
+                $('#receipt-user-id').text(userId);
+                $('#submission-receipt').fadeIn(600);
+            }
+            
+            // --- AJAX FUNCTIONS FOR PHP CONNECTION ---
+
+            /**
+             * Loads registration data from the PHP backend based on the current userId.
+             */
+            function loadRegistrationData() {
+                showLoading();
+
+                // Note: The API call now goes to the api.php file
+                $.ajax({
+                    url: `${API_ENDPOINT}?action=load&userId=${userId}`,
+                    method: 'GET',
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.success && response.data) {
+                            console.log("Existing registration found:", response.data);
+                            showReceipt(response.data);
+                        } else {
+                            console.log("No existing registration found. Showing form.");
+                            showForm();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error("Error loading registration data from PHP:", status, error);
+                        // Fallback: show the form if loading fails
+                        showForm();
+                        $('#validation-message').html('❌ Could not connect to the PHP API. Please ensure the PHP development server is running on port 8000.').removeClass('hidden');
+                    }
+                });
+            }
+            
+            // Mock Login Handler - now just triggers data load
+            $('#access-portal-button').on('click', function() {
+                loadRegistrationData();
+            });
+
+            // Start the application setup
+            initApp();
+
+            /**
+             * Handles form submission: collects data, validates, and sends to PHP backend.
+             */
+            $('#application-form').on('submit', function(e) {
+                e.preventDefault();
+
+                // 1. Basic Validation
+                const fullName = $('#fullName').val().trim();
+                const email = $('#email').val().trim();
+                const phone = $('#phone').val().trim();
+                const program = $('#program').val();
+                const terms = $('#terms').is(':checked');
+
+                let isValid = true;
+                let message = '';
+
+                if (fullName.length < 3) { message = '❌ Please enter a valid full name.'; isValid = false;
+                } else if (!/^\S+@\S+\.\S+$/.test(email)) { message = '❌ Please enter a valid email address.'; isValid = false;
+                } else if (program === null || program === "") { message = '❌ Please select an Internship Track.'; isValid = false;
+                } else if (!terms) { message = '❌ You must agree to the Internship Terms.'; isValid = false; }
+
+                const validationMessage = $('#validation-message');
+
+                if (!isValid) { validationMessage.html(message).removeClass('hidden'); return; }
+                validationMessage.addClass('hidden');
+
+                showLoading();
+
+                // 2. Data Collection
+                const formData = {
+                    userId: userId, // Send the user ID to the backend
+                    fullName: fullName, email: email, phone: phone, program: program, terms: terms,
+                    submissionDate: new Date().toLocaleDateString('en-US', {
+                        year: 'numeric', month: 'long', day: 'numeric',
+                        hour: '2-digit', minute: '2-digit', second: '2-digit'
+                    })
+                };
+
+                // 3. Save to PHP Backend via AJAX
+                $.ajax({
+                    // Send data as JSON body for PHP to read easily via file_get_contents('php://input')
+                    url: `${API_ENDPOINT}?action=save&userId=${userId}`,
+                    method: 'POST',
+                    contentType: 'application/json', 
+                    data: JSON.stringify(formData),
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.success) {
+                            console.log("Registration saved successfully:", userId);
+                            showReceipt(formData); // Display Success Receipt
+                        } else {
+                            console.error("Error saving data:", response.message);
+                            $('#validation-message').html(`❌ Error saving application: ${response.message}`).removeClass('hidden');
+                            showForm(formData); // Show form again on error
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error("AJAX Error:", status, error);
+                        $('#validation-message').html(`❌ Network error or Server error while saving. Check Console.`).removeClass('hidden');
+                        showForm(formData);
+                    }
+                });
+            });
+
+            /**
+             * Handles the "Print Summary" button click.
+             */
+            $('#print-button').on('click', function() {
+                window.print();
+            });
+
+            /**
+             * Handles the "Edit/Update" button click.
+             */
+            $('#back-button').on('click', function() {
+                 // Re-run the load function to fetch the latest saved data and show the form
+                 loadRegistrationData();
+            });
+        });
+    </script>
+</body>
+</html>
